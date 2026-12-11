@@ -9,6 +9,7 @@ pipeline {
     }
 
     stages {
+
         stage('Build Docker Image') {
             steps {
                 bat '''
@@ -25,7 +26,9 @@ pipeline {
                     passwordVariable: 'DOCKER_TOKEN'
                 )]) {
                     bat '''
-                        echo %DOCKER_TOKEN% | "%DOCKER%" login -u "%DOCKER_USERNAME%" --password-stdin
+                        "%DOCKER%" login -u "%DOCKER_USERNAME%" -p "%DOCKER_TOKEN%"
+
+                        if errorlevel 1 exit /b 1
 
                         "%DOCKER%" push %DOCKER_USER%/%IMAGE_NAME%:%BUILD_NUMBER%
                     '''
@@ -37,6 +40,8 @@ pipeline {
             steps {
                 bat '''
                     kubectl set image deployment/jenkins-demo nginx=%DOCKER_USER%/%IMAGE_NAME%:%BUILD_NUMBER%
+
+                    if errorlevel 1 exit /b 1
 
                     kubectl rollout status deployment/jenkins-demo --timeout=180s
                 '''
